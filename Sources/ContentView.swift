@@ -1,14 +1,16 @@
 import SwiftUI
 import AVKit
-import UniformTypeIdentifiers
+import UniformTypeIdentifiers 
 
 struct ContentView: View {
+    public var contentTypeUtil: ContentTypeUtil 
+
     @State private var selectedVideoURL: URL?
     @State private var isPlaying = false
     @State private var showingFilePicker = false
     @StateObject private var wallpaperEngine = WallpaperEngine()
     @State private var scalingMode: VideoScalingMode = .aspectFit
-    
+ 
     var body: some View {
         VStack(spacing: 20) {
             // Header
@@ -91,7 +93,7 @@ struct ContentView: View {
                             }
                         } else if let url = selectedVideoURL {
                             for screen in wallpaperEngine.screenWallpapers {
-                                wallpaperEngine.setVideoWallpaper(for: screen.id, url: url, scalingMode: scalingMode)
+                                wallpaperEngine.setWallpaper(for: screen.id, url: url, scalingMode: scalingMode)
                             }
                         }
                     }) {
@@ -107,7 +109,7 @@ struct ContentView: View {
             Spacer()
             
             // Status
-            if let status = wallpaperEngine.status {
+            let status = wallpaperEngine.status
                 HStack {
                     Circle()
                         .fill(wallpaperEngine.isActive ? Color.green : Color.gray)
@@ -118,13 +120,13 @@ struct ContentView: View {
                     Spacer()
                 }
                 .padding(.horizontal)
-            }
+            
         }
         .padding(.vertical)
         .frame(minWidth: 500, minHeight: 400)
         .fileImporter(
             isPresented: $showingFilePicker,
-            allowedContentTypes: [.movie, .video],
+            allowedContentTypes: ContentTypeUtil.supportedContentTypes,
             allowsMultipleSelection: false
         ) { result in
             switch result {
@@ -133,6 +135,12 @@ struct ContentView: View {
                     // Validate file before setting
                     guard FileManager.default.fileExists(atPath: url.path) else {
                         print("Error: Selected file does not exist: \(url.path)")
+                        return
+                    }
+                    
+                    // Validate content type
+                    guard ContentTypeUtil.isSupported(url: url) else {
+                        print("Error: Unsupported file type: \(url.path)")
                         return
                     }
                     
@@ -194,19 +202,6 @@ struct VideoPlayerView: View {
     }
 }
 
-enum VideoScalingMode: String, CaseIterable {
-    case aspectFit = "aspectFit"
-    case aspectFill = "aspectFill"
-    case fill = "fill"
-    
-    var displayName: String {
-        switch self {
-        case .aspectFit: return "Fit"
-        case .aspectFill: return "Fill"
-        case .fill: return "Stretch"
-        }
-    }
-}
 
 // MARK: - Menu Bar Interface
 
@@ -238,7 +233,7 @@ struct MenuBarContentView: View {
                 .padding(.vertical, 8)
             
             // Status
-            if let status = wallpaperEngine.status {
+            let status = wallpaperEngine.status 
                 HStack {
                     Circle()
                         .fill(wallpaperEngine.isActive ? Color.green : Color.gray)
@@ -250,7 +245,7 @@ struct MenuBarContentView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
-            }
+            
             
             // Screen List
             ScrollView {
@@ -276,20 +271,6 @@ struct MenuBarContentView: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(!wallpaperEngine.isActive)
-                    
-                    Spacer()
-                }
-                
-                HStack {
-                    Button("Browse Sample Videos") {
-                        // Open wallpapers folder in Finder
-                        if let appPath = Bundle.main.executableURL?.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent(),
-                           let wallpapersURL = appPath.appendingPathComponent("wallpapers", isDirectory: true) as URL? {
-                            NSWorkspace.shared.open(wallpapersURL)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundColor(.accentColor)
                     
                     Spacer()
                 }
@@ -320,7 +301,7 @@ struct ScreenWallpaperRow: View {
     }
     
     private var currentVideoURL: URL? {
-        currentScreenState.videoURL
+        currentScreenState.wallpaperURL
     }
     
     init(screenWallpaper: ScreenWallpaper, wallpaperEngine: WallpaperEngine) {
@@ -394,7 +375,7 @@ struct ScreenWallpaperRow: View {
                         Button("Start") {
                             print("DEBUG: Starting wallpaper for screen: \(currentScreenState.screenName), isActive: \(isWallpaperActive)")
                             if let videoURL = currentVideoURL {
-                                wallpaperEngine.setVideoWallpaper(for: screenWallpaper.id, url: videoURL, scalingMode: scalingMode)
+                                wallpaperEngine.setWallpaper(for: screenWallpaper.id, url: videoURL, scalingMode: scalingMode)
                             }
                         }
                         .buttonStyle(.borderedProminent)
@@ -420,7 +401,7 @@ struct ScreenWallpaperRow: View {
                     }
                     // If wallpaper is active, restart it with new scaling mode
                     if isWallpaperActive, let videoURL = currentVideoURL {
-                        wallpaperEngine.setVideoWallpaper(for: screenWallpaper.id, url: videoURL, scalingMode: newMode)
+                        wallpaperEngine.setWallpaper(for: screenWallpaper.id, url: videoURL, scalingMode: newMode)
                     }
                 }
             }
@@ -430,7 +411,7 @@ struct ScreenWallpaperRow: View {
         .cornerRadius(8)
         .fileImporter(
             isPresented: $showingFilePicker,
-            allowedContentTypes: [.movie, .video],
+            allowedContentTypes: ContentTypeUtil.supportedContentTypes,
             allowsMultipleSelection: false
         ) { result in
             switch result {
@@ -441,7 +422,14 @@ struct ScreenWallpaperRow: View {
                         print("Error: Selected file does not exist: \(url.path)")
                         return
                     }
-                    wallpaperEngine.setVideoWallpaper(for: screenWallpaper.id, url: url, scalingMode: scalingMode)
+                    
+                    // Validate content type
+                    guard ContentTypeUtil.isSupported(url: url) else {
+                        print("Error: Unsupported file type: \(url.path)")
+                        return
+                    }
+                    
+                    wallpaperEngine.setWallpaper(for: screenWallpaper.id, url: url.standardized, scalingMode: scalingMode)
                 }
             case .failure(let error):
                 print("Error selecting file for screen \(screenWallpaper.screenName): \(error.localizedDescription)")

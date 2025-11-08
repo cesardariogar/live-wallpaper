@@ -14,6 +14,14 @@ let package = Package(
             name: "LiveWallpaper",
             dependencies: [],
             path: "Sources"
+        ),
+        .testTarget(
+            name: "LiveWallpaperTests",
+            dependencies: ["LiveWallpaper"],
+            path: "Tests/LiveWallpaperTests",
+            swiftSettings: [
+                .define("TEST")
+            ]
         )
     ]
 )
