@@ -10,11 +10,14 @@ mkdir -p build/LiveWallpaper.app/Contents/MacOS
 mkdir -p build/LiveWallpaper.app/Contents/Resources
 
 # Compile the Swift code
+# Find all Swift files recursively
+SWIFT_FILES=$(find Sources -name "*.swift" -type f)
+
 swiftc \
     -o build/LiveWallpaper.app/Contents/MacOS/LiveWallpaper \
     -parse-as-library \
     -target x86_64-apple-macosx13.0 \
-    Sources/*.swift \
+    $SWIFT_FILES \
     -framework Foundation \
     -framework AppKit \
     -framework SwiftUI \

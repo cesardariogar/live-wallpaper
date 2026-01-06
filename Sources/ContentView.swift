@@ -3,8 +3,6 @@ import AVKit
 import UniformTypeIdentifiers 
 
 struct ContentView: View {
-    public var contentTypeUtil: ContentTypeUtil 
-
     @State private var selectedVideoURL: URL?
     @State private var isPlaying = false
     @State private var showingFilePicker = false
