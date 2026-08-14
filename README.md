@@ -1,4 +1,4 @@
-# LiveWallpaper
+# LiveWallpaper (a.k.a. my first vibe coded app, use it at your own risk)
 
 A macOS menu bar application that lets you set videos or images as animated desktop wallpapers across multiple displays.
 
